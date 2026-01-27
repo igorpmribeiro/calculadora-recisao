@@ -4,6 +4,7 @@ import {
   PeriodoFeriasVencidas,
   Resultado,
 } from "../types/Resultado";
+import { calculateINSS, calculateIRRF } from "./descontos";
 
 const parseDate = (value: string) => {
   if (!value) return null;
@@ -226,8 +227,16 @@ export const calcularRescisao = (formData: FormData): Resultado => {
       fgtsSobre13: 0,
       fgtsTotal: 0,
       multaFgts: 0,
+      // Novos campos zerados
+      inssSobreSaldoSalario: 0,
+      inssSobre13: 0,
+      irrfSobreSalario: 0,
+      irrfSobre13: 0,
+      irrfSobreFerias: 0,
+      totalDescontos: 0,
       totalVerbas: 0,
-      totalGeral: 0,
+      totalLiquido: 0,
+      totalFgtsSaque: 0,
       decimoTerceiroSobreAviso: 0,
       feriasProporcionaisSobreAviso: 0,
       umTercoFeriasSobreAviso: 0,
@@ -317,8 +326,28 @@ export const calcularRescisao = (formData: FormData): Resultado => {
   const diasTrabalhados = calcularDiasTrabalhadosUltimoMes(dem);
   const saldoSalario = Number(((salario / 30) * diasTrabalhados).toFixed(2));
 
+  // --- CÁLCULO DE DESCONTOS ---
+  // INSS
+  const inssSobreSaldoSalario = calculateINSS(saldoSalario);
+  const inssSobre13 = calculateINSS(decimoTerceiro); // DecimoTerceiro inclui a projeção do aviso, que é tributada de INSS (exceto se for Indenizado? Na prática, aviso indenizado não tem INSS, mas a projeção do 13º no aviso indenizado TEM INSS). 
+  // Na verdade, Aviso Previo Indenizado nÃ£o tem INSS. O 13o sobre Aviso Indenizado TEM INSS. O Saldo de SalÃ¡rio TEM INSS.
+  
+  // IRRF
+  // Base IRRF Salario = Saldo Salario - INSS Saldo - Dependentes
+  const baseIrrfSalario = Math.max(0, saldoSalario - inssSobreSaldoSalario);
+  const irrfSobreSalario = calculateIRRF(baseIrrfSalario);
+
+  // Base IRRF 13o = 13o Total - INSS 13o
+  const baseIrrf13 = Math.max(0, decimoTerceiro - inssSobre13);
+  const irrfSobre13 = calculateIRRF(baseIrrf13);
+
+  const irrfSobreFerias = 0; // Férias indenizadas na rescisão são isentas de IRRF (Súmula 386 STJ)
+
+  const totalDescontos = Number((inssSobreSaldoSalario + inssSobre13 + irrfSobreSalario + irrfSobre13 + irrfSobreFerias).toFixed(2));
+
+  // --- FGTS ---
   const fgtsSobreSaldo = Number((saldoSalario * 0.08).toFixed(2));
-  const fgtsSobreAviso = Number((avisoIndenizado * 0.08).toFixed(2));
+  const fgtsSobreAviso = Number((avisoIndenizado * 0.08).toFixed(2)); // Súmula 305 TST - Incide FGTS sobre aviso prévio (trabalhado ou indenizado)
   const fgtsSobre13 = Number((decimoTerceiro * 0.08).toFixed(2));
 
   const fimMesAnterior = new Date(dem.getFullYear(), dem.getMonth(), 0);
@@ -347,9 +376,12 @@ export const calcularRescisao = (formData: FormData): Resultado => {
     ).toFixed(2)
   );
 
+  const totalLiquido = Number((totalVerbas - totalDescontos).toFixed(2));
   const fgtsTotal = Number((fgtsDepositos + multaFgts).toFixed(2));
-
-  const totalGeral = Number((totalVerbas + fgtsTotal).toFixed(2));
+  const totalFgtsSaque = formData.motivoRescisao === MotivoRescisao.PEDIDO_DEMISSAO 
+    || formData.motivoRescisao === MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA
+      ? 0 // Não saca FGTS nesses casos
+      : fgtsTotal;
 
   return {
     mesesTrabalhados,
@@ -369,8 +401,19 @@ export const calcularRescisao = (formData: FormData): Resultado => {
     fgtsSobre13,
     fgtsTotal,
     multaFgts,
+    
+    // Novos campos
+    inssSobreSaldoSalario,
+    inssSobre13,
+    irrfSobreSalario,
+    irrfSobre13,
+    irrfSobreFerias,
+    totalDescontos,
+    
     totalVerbas,
-    totalGeral,
+    totalLiquido,
+    totalFgtsSaque,
+
     decimoTerceiroSobreAviso,
     feriasProporcionaisSobreAviso,
     umTercoFeriasSobreAviso,

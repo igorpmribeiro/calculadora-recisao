@@ -28,6 +28,8 @@ export interface Resultado {
   mesesDecimoTerceiro: number;
   mesesFeriasProporcionais: number;
   motivoRescisao: MotivoRescisao;
+
+  // Verbas (Proventos)
   saldoSalario: number;
   valorFeriasProporcionais: number;
   umTercoFerias: number;
@@ -36,15 +38,30 @@ export interface Resultado {
   feriasVencidasTotal: number;
   decimoTerceiro: number;
   avisoIndenizado: number;
+  
+  // FGTS
   saldoFgts: number;
   fgtsSobreSaldo: number;
   fgtsSobre13: number;
   fgtsSobreAviso: number;
   fgtsTotal: number;
   multaFgts: number;
-  totalVerbas: number;
-  totalGeral: number;
+
+  // Verbas sobre Aviso
   decimoTerceiroSobreAviso: number;
   feriasProporcionaisSobreAviso: number;
   umTercoFeriasSobreAviso: number;
+
+  // Descontos
+  inssSobreSaldoSalario: number;
+  inssSobre13: number;
+  irrfSobreSalario: number;
+  irrfSobre13: number;
+  irrfSobreFerias: number;
+  totalDescontos: number;
+
+  // Totais
+  totalVerbas: number; // Bruto das verbas recisórias
+  totalLiquido: number; // Liquido a receber
+  totalFgtsSaque: number; // Valor disponível para saque do FGTS (Saldo + Multa)
 }
