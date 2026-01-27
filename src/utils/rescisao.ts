@@ -335,11 +335,11 @@ export const calcularRescisao = (formData: FormData): Resultado => {
   // IRRF
   // Base IRRF Salario = Saldo Salario - INSS Saldo - Dependentes
   const baseIrrfSalario = Math.max(0, saldoSalario - inssSobreSaldoSalario);
-  const irrfSobreSalario = calculateIRRF(baseIrrfSalario);
+  const irrfSobreSalario = calculateIRRF(baseIrrfSalario, saldoSalario);
 
   // Base IRRF 13o = 13o Total - INSS 13o
   const baseIrrf13 = Math.max(0, decimoTerceiro - inssSobre13);
-  const irrfSobre13 = calculateIRRF(baseIrrf13);
+  const irrfSobre13 = calculateIRRF(baseIrrf13, decimoTerceiro);
 
   const irrfSobreFerias = 0; // Férias indenizadas na rescisão são isentas de IRRF (Súmula 386 STJ)
 

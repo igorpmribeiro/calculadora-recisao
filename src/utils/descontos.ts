@@ -55,20 +55,20 @@ export const calculateINSS = (salarioBruto: number): number => {
   return Number(imposto.toFixed(2));
 };
 
-export const calculateIRRF = (baseCalculo: number): number => {
+export const calculateIRRF = (baseCalculo: number, salarioBruto?: number): number => {
   if (baseCalculo <= 0) return 0;
 
   // Dedução por dependente seria R$ 189,59, mas não temos input para dependentes por enquanto.
   // Assumindo 0 dependentes.
-  // Desconto Simplificado: R$ 564,80 (se for mais vantajoso que as deduções legais) - opcional, vamos usar a tabela padrão.
+  // Desconto Simplificado: R$ 607,20 (se for mais vantajoso que as deduções legais) - opcional.
 
-  // Tabela IRRF 2025/2026
+  // Tabela IRRF 2026 - Tabela Tradicional
   const faixas = [
-    { limite: 2259.20, aliquota: 0, deducao: 0 },
-    { limite: 2826.65, aliquota: 0.075, deducao: 169.44 },
-    { limite: 3751.05, aliquota: 0.15, deducao: 381.44 },
-    { limite: 4664.68, aliquota: 0.225, deducao: 662.77 },
-    { limite: Infinity, aliquota: 0.275, deducao: 896.00 },
+    { limite: 2428.80, aliquota: 0, deducao: 0 },
+    { limite: 2826.65, aliquota: 0.075, deducao: 182.16 },
+    { limite: 3751.05, aliquota: 0.15, deducao: 394.16 },
+    { limite: 4664.68, aliquota: 0.225, deducao: 675.49 },
+    { limite: Infinity, aliquota: 0.275, deducao: 908.73 },
   ];
 
   let faixaEncontrada = faixas[0];
@@ -84,6 +84,20 @@ export const calculateIRRF = (baseCalculo: number): number => {
     }
   }
 
-  const imposto = (baseCalculo * faixaEncontrada.aliquota) - faixaEncontrada.deducao;
-  return Math.max(0, Number(imposto.toFixed(2)));
+  let imposto = (baseCalculo * faixaEncontrada.aliquota) - faixaEncontrada.deducao;
+  imposto = Math.max(0, imposto);
+
+  // Nova regra 2026: Redução para rendas até 7.350
+  if (salarioBruto && salarioBruto > 0) {
+    if (salarioBruto <= 5000.00) {
+       // Isenção total para quem ganha até R$ 5 mil
+       imposto = 0;
+    } else if (salarioBruto <= 7350.00) {
+       // Redução gradual
+       const reducao = 978.62 - (0.133145 * salarioBruto);
+       imposto = Math.max(0, imposto - reducao);
+    }
+  }
+
+  return Number(imposto.toFixed(2));
 };
