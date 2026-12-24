@@ -25,14 +25,27 @@ export function ResultadoModal({
       ? "Demissão com justa causa"
       : "Acordo entre as partes";
 
-  const totalFGTSDepositos = Number(
-    (
-      resultado.saldoFgts +
-      resultado.fgtsSobreSaldo +
-      resultado.fgtsSobreAviso +
-      resultado.fgtsSobre13
-    ).toFixed(2)
-  );
+  const linha = (
+    rotulo: string,
+    valor: number,
+    { desconto = false, detalhe = "" } = {}
+  ) =>
+    valor > 0 && (
+      <div className="flex justify-between gap-4 py-1 hover:bg-slate-50 px-2 rounded">
+        <dt>
+          {rotulo}
+          {detalhe && <span className="block text-xs text-slate-500">{detalhe}</span>}
+        </dt>
+        <dd className={`font-semibold text-right whitespace-nowrap ${desconto ? "text-red-600" : "text-slate-900"}`}>
+          {desconto && "- "}
+          {formatarMoeda(valor)}
+        </dd>
+      </div>
+    );
+  const avos = (quantidade: number) =>
+    `${quantidade} ${quantidade === 1 ? "avo" : "avos"}`;
+  const doAviso = (quantidade: number) =>
+    quantidade > 0 ? `Inclui ${avos(quantidade)} da projeção do aviso` : "";
 
   return (
     <Transition.Root show={isOpen} as={Fragment}>
@@ -66,6 +79,7 @@ export function ResultadoModal({
                     type="button"
                     className="rounded-md bg-white text-slate-400 hover:text-slate-500 focus:outline-none"
                     onClick={onClose}
+                    aria-label="Fechar"
                   >
                     <XMarkIcon className="h-6 w-6" />
                   </button>
@@ -93,8 +107,8 @@ export function ResultadoModal({
                          <div className="bg-slate-50 p-4 rounded-lg border border-slate-100">
                           <p className="text-xs text-slate-500 uppercase font-semibold">Direitos</p>
                           <div className="flex gap-2 text-sm text-slate-700 mt-1">
-                             <span className="bg-white px-2 py-0.5 rounded border border-slate-200">13º: {resultado.mesesDecimoTerceiro}/12</span>
-                             <span className="bg-white px-2 py-0.5 rounded border border-slate-200">Férias: {resultado.mesesFeriasProporcionais}/12</span>
+                             <span className="bg-white px-2 py-0.5 rounded border border-slate-200">13º: {avos(resultado.avosDecimoTerceiro)}</span>
+                             <span className="bg-white px-2 py-0.5 rounded border border-slate-200">Férias: {avos(resultado.avosFerias)}</span>
                           </div>
                         </div>
                     </div>
@@ -107,59 +121,17 @@ export function ResultadoModal({
                           Verbas Rescisórias (Proventos)
                         </h4>
                         <dl className="space-y-3 text-sm text-slate-700">
-                          <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                            <dt>Saldo de salário</dt>
-                            <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.saldoSalario)}</dd>
-                          </div>
-                          {resultado.valorFeriasProporcionais > 0 && (
-                            <>
-                              <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>Férias proporcionais ({resultado.mesesFeriasProporcionais}/12)</dt>
-                                <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.valorFeriasProporcionais)}</dd>
-                              </div>
-                              <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>1/3 sobre férias proporcionais</dt>
-                                <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.umTercoFerias)}</dd>
-                              </div>
-                            </>
-                          )}
-                          {resultado.feriasVencidasTotal > 0 && (
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>Férias vencidas totais (+ 1/3)</dt>
-                                <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.feriasVencidasTotal)}</dd>
-                              </div>
-                          )}
-                          <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                            <dt>13º salário proporcional ({resultado.mesesDecimoTerceiro}/12)</dt>
-                            <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.decimoTerceiro)}</dd>
-                          </div>
-                          
-                          {resultado.avisoIndenizado > 0 && (
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>Aviso prévio indenizado</dt>
-                                <dd className="font-semibold text-slate-900">{formatarMoeda(resultado.avisoIndenizado)}</dd>
-                              </div>
-                          )}
-
-                          {/* Verbas sobre aviso */}
-                          {(resultado.decimoTerceiroSobreAviso > 0 || resultado.feriasProporcionaisSobreAviso > 0) && (
-                            <div className="pt-2 mt-2 border-t border-dashed border-slate-200">
-                                <p className="text-xs text-slate-500 mb-2 pl-2">Sobre Aviso Indenizado:</p>
-                                {resultado.decimoTerceiroSobreAviso > 0 && (
-                                    <div className="flex justify-between py-1 px-2 rounded text-slate-600">
-                                        <dt>13º sobre aviso</dt>
-                                        <dd>{formatarMoeda(resultado.decimoTerceiroSobreAviso)}</dd>
-                                    </div>
-                                )}
-                                {resultado.feriasProporcionaisSobreAviso > 0 && (
-                                    <div className="flex justify-between py-1 px-2 rounded text-slate-600">
-                                        <dt>Férias sobre aviso (+ 1/3)</dt>
-                                        <dd>{formatarMoeda(resultado.feriasProporcionaisSobreAviso + resultado.umTercoFeriasSobreAviso)}</dd>
-                                    </div>
-                                )}
-                            </div>
-                          )}
-                          
+                          {linha(`Saldo de salário (${resultado.diasSaldoSalario} dias)`, resultado.saldoSalario)}
+                          {linha(`Aviso prévio indenizado (${resultado.diasAvisoPago.toLocaleString("pt-BR")} dias)`, resultado.avisoIndenizado)}
+                          {linha(`13º proporcional (${resultado.avosDecimoTerceiro}/12)`, resultado.decimoTerceiro, {
+                            detalhe: doAviso(resultado.avosDecimoTerceiroAviso),
+                          })}
+                          {linha(`Férias proporcionais (${resultado.avosFerias}/12)`, resultado.feriasProporcionais, {
+                            detalhe: doAviso(resultado.avosFeriasAviso),
+                          })}
+                          {linha("1/3 sobre férias proporcionais", resultado.umTercoFeriasProporcionais)}
+                          {linha("Férias vencidas", resultado.feriasVencidas)}
+                          {linha("1/3 sobre férias vencidas", resultado.umTercoFeriasVencidas)}
                           <div className="flex justify-between border-t border-slate-200 pt-3 px-2 mt-2">
                             <dt className="font-bold text-slate-900">Total Proventos</dt>
                             <dd className="font-bold text-emerald-600">{formatarMoeda(resultado.totalVerbas)}</dd>
@@ -173,26 +145,16 @@ export function ResultadoModal({
                         <div>
                            <h4 className="flex items-center text-lg font-semibold text-slate-900 mb-4 pb-2 border-b border-slate-200">
                             <span className="w-2 h-2 rounded-full bg-red-500 mr-2"></span>
-                            Descontos Oficiais
+                            Descontos
                           </h4>
                           <dl className="space-y-3 text-sm text-slate-700">
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>INSS (Sobre Saldo Salário)</dt>
-                                <dd className="font-semibold text-red-600 text-right">- {formatarMoeda(resultado.inssSobreSaldoSalario)}</dd>
-                             </div>
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>INSS (Sobre 13º Salário)</dt>
-                                <dd className="font-semibold text-red-600 text-right">- {formatarMoeda(resultado.inssSobre13)}</dd>
-                             </div>
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>IRRF (Sobre Salários)</dt>
-                                <dd className="font-semibold text-red-600 text-right">- {formatarMoeda(resultado.irrfSobreSalario)}</dd>
-                             </div>
-                             <div className="flex justify-between py-1 hover:bg-slate-50 px-2 rounded">
-                                <dt>IRRF (Sobre 13º Salário)</dt>
-                                <dd className="font-semibold text-red-600 text-right">- {formatarMoeda(resultado.irrfSobre13)}</dd>
-                             </div>
-                             
+                             {linha("INSS sobre saldo de salário", resultado.inssSobreSaldoSalario, { desconto: true })}
+                             {linha("INSS sobre 13º", resultado.inssSobre13, { desconto: true })}
+                             {linha("IRRF sobre saldo de salário", resultado.irrfSobreSalario, { desconto: true })}
+                             {linha("IRRF sobre 13º", resultado.irrfSobre13, { desconto: true })}
+                             {linha("Aviso prévio não cumprido", resultado.descontoAviso, { desconto: true })}
+                             {linha("13º já recebido", resultado.descontoAdiantamento13, { desconto: true })}
+
                              <div className="flex justify-between border-t border-slate-200 pt-3 px-2 mt-2">
                                 <dt className="font-bold text-slate-900">Total Descontos</dt>
                                 <dd className="font-bold text-red-600">- {formatarMoeda(resultado.totalDescontos)}</dd>
@@ -209,13 +171,19 @@ export function ResultadoModal({
                           <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
                               <dl className="space-y-2 text-sm text-slate-700">
                                 <div className="flex justify-between">
-                                    <dt>Depósitos na Rescisão</dt>
-                                    <dd className="font-semibold">{formatarMoeda(totalFGTSDepositos)}</dd>
+                                    <dt>Saldo da conta{resultado.fgtsEstimado && " (estimado)"}</dt>
+                                    <dd className="font-semibold">{formatarMoeda(resultado.saldoFgts)}</dd>
                                 </div>
-                                 <div className="flex justify-between">
-                                    <dt>Multa Rescisória (40% ou 20%)</dt>
+                                <div className="flex justify-between">
+                                    <dt>Depósitos da rescisão</dt>
+                                    <dd className="font-semibold">{formatarMoeda(resultado.fgtsRescisao)}</dd>
+                                </div>
+                                {resultado.percentualMulta > 0 && (
+                                  <div className="flex justify-between">
+                                    <dt>Multa rescisória ({resultado.percentualMulta * 100}%)</dt>
                                     <dd className="font-semibold">{formatarMoeda(resultado.multaFgts)}</dd>
-                                </div>
+                                  </div>
+                                )}
                                  <div className="flex justify-between border-t border-blue-200 pt-2 mt-2">
                                     <dt className="text-blue-800 font-medium">Total FGTS + Multa</dt>
                                     <dd className="text-blue-800 font-bold">{formatarMoeda(resultado.fgtsTotal)}</dd>
@@ -239,8 +207,21 @@ export function ResultadoModal({
                            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
                                 <p className="text-sm font-medium text-slate-500 uppercase tracking-wider">FGTS Disponível para Saque</p>
                                 <p className="text-3xl font-bold mt-2 text-slate-900">{formatarMoeda(resultado.totalFgtsSaque)}</p>
-                                <p className="text-xs text-slate-400 mt-2">Apenas se tiver direito ao saque na modalidade</p>
+                                <p className="text-xs text-slate-400 mt-2">{resultado.percentualMulta === 0
+                                    ? "Este motivo de desligamento não libera o saque"
+                                    : resultado.motivoRescisao === "ACORDO" && resultado.totalFgtsSaque !== resultado.multaFgts
+                                    ? "80% do saldo com a multa (CLT, art. 484-A)"
+                                    : "Pago pela Caixa, fora do valor líquido"}</p>
                            </div>
+                       </div>
+                       <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                         <p className="font-semibold">Este resultado é uma simulação</p>
+                         <ul className="mt-2 list-disc space-y-1 pl-5">
+                           {resultado.observacoes.map((observacao) => (
+                             <li key={observacao}>{observacao}</li>
+                           ))}
+                           <li>Convenção coletiva, faltas e outros descontos podem mudar o valor. Confira com o sindicato ou com um advogado.</li>
+                         </ul>
                        </div>
                     </div>
 

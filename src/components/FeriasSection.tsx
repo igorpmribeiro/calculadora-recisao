@@ -76,7 +76,13 @@ export function FeriasSection({
                         >
                         <option value="">Selecione o período</option>
                         {anosDisponiveis.map((ano) => (
-                            <option key={ano} value={ano}>
+                            <option
+                            key={ano}
+                            value={ano}
+                            disabled={formData.feriasPeriodosVencidos.some(
+                                (p) => p.anoInicio === ano && p.id !== id
+                            )}
+                            >
                             Período aquisitivo: {ano}-{ano + 1}
                             </option>
                         ))}
@@ -98,14 +104,14 @@ export function FeriasSection({
                 type="button"
                 onClick={onAddPeriodo}
                 className="inline-flex items-center px-3 py-1.5 border border-slate-300 shadow-sm text-xs font-medium rounded text-slate-700 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
-                disabled={!canSelectPeriodos}
+                disabled={!canSelectPeriodos || formData.feriasPeriodosVencidos.length >= anosDisponiveis.length}
             >
                 + Adicionar novo período
             </button>
 
             {!canSelectPeriodos && (
                 <p className="text-xs text-amber-600 bg-amber-50 p-2 rounded border border-amber-100 flex items-center gap-2">
-                ⚠️ Informe as datas de admissão e demissão para habilitar os períodos disponíveis.
+                Nenhum período de 12 meses completo entre a admissão e o desligamento.
                 </p>
             )}
             </div>
@@ -135,7 +141,7 @@ export function FeriasSection({
                 <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-100 font-medium">
                     {mesesFerias}/12 avos
                 </span>
-                <span>calculados automaticamente período atual.</span>
+                <span>do período atual, sem a projeção do aviso.</span>
              </div>
         )}
       </div>

@@ -8,7 +8,7 @@ const faqs = [
   },
   {
     question: "Como funciona a multa de 40% do FGTS?",
-    answer: "Em demissões sem justa causa, o empregador deve pagar uma multa de 40% sobre todo o valor depositado no FGTS durante o contrato de trabalho. Esse valor é pago diretamente ao trabalhador."
+    answer: "Em demissões sem justa causa, o empregador deve pagar uma multa de 40% sobre todo o valor depositado no FGTS durante o contrato de trabalho. Esse valor é depositado na conta do FGTS e liberado para saque. No acordo entre as partes, a multa é de 20%, e o saque é limitado a 80%."
   },
   {
     question: "Tenho direito a Seguro Desemprego?",

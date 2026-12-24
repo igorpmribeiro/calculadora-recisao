@@ -2,22 +2,36 @@ import { useState } from "react";
 import {
   FormData,
   MotivoRescisao,
-  PeriodoFeriasVencidas,
   Resultado,
 } from "../types/Resultado";
-import { calcularDiasAvisoPrevio, calcularRescisao } from "../utils/rescisao";
+import {
+  calcularRescisao,
+  listarPeriodosAquisitivosVencidos,
+} from "../utils/rescisao";
+
+const CAMPOS_MOEDA = [
+  "ultimoSalario",
+  "mediaVariaveis",
+  "adiantamento13",
+  "saldoFgts",
+];
 
 export function useRescisaoForm() {
   const [formData, setFormData] = useState<FormData>({
     dataAdmissao: "",
     dataDemissao: "",
     ultimoSalario: "",
-    diasAvisoPrevio: "30", // Padrão 30 dias
+    mediaVariaveis: "",
+    dependentes: "",
     motivoRescisao: MotivoRescisao.DEMISSAO_SEM_JUSTA_CAUSA,
     avisoPrevioIndenizado: false,
+    avisoNaoCumprido: false,
     temFeriasVencidas: false,
     feriasPeriodosVencidos: [],
     incluirFeriasProporcionais: true,
+    adiantamento13: "",
+    saldoFgts: "",
+    saqueAniversario: false,
   });
 
   const [resultado, setResultado] = useState<Resultado | null>(null);
@@ -33,28 +47,13 @@ export function useRescisaoForm() {
         ...prev,
         [name]: (e.target as HTMLInputElement).checked,
       }));
-    } else if (name === "ultimoSalario") {
-      const numeroLimpo = value.replace(/\D/g, "");
+    } else if (CAMPOS_MOEDA.includes(name)) {
+      // Guarda em centavos; zero vira vazio, para o campo poder ser limpo
+      const centavos = Number(value.replace(/\D/g, ""));
       setFormData((prev) => ({
         ...prev,
-        [name]: numeroLimpo,
+        [name]: centavos ? String(centavos) : "",
       }));
-    } else if (name === "dataAdmissao" || name === "dataDemissao") {
-      setFormData((prev) => {
-        const newFormData = {
-          ...prev,
-          [name]: value,
-        };
-        // Atualiza automaticamente os dias de aviso prévio quando as datas mudam
-        if (newFormData.dataAdmissao && newFormData.dataDemissao) {
-          const diasAviso = calcularDiasAvisoPrevio(
-            newFormData.dataAdmissao,
-            newFormData.dataDemissao
-          );
-          newFormData.diasAvisoPrevio = diasAviso.toString();
-        }
-        return newFormData;
-      });
     } else {
       setFormData((prev) => ({
         ...prev,
@@ -67,7 +66,7 @@ export function useRescisaoForm() {
     setFormData((prev) => ({
       ...prev,
       feriasPeriodosVencidos: prev.feriasPeriodosVencidos.map((p) =>
-        p.id === id ? { ...p, anoInicio, anoFim: anoInicio + 1 } : p
+        p.id === id ? { ...p, anoInicio } : p
       ),
     }));
   };
@@ -76,22 +75,28 @@ export function useRescisaoForm() {
     e.preventDefault();
     const resultadoCalculado = calcularRescisao(formData);
     setResultado(resultadoCalculado);
-    setIsModalOpen(true);
+    setIsModalOpen(resultadoCalculado !== null);
   };
 
   const adicionarPeriodo = () => {
-    if (!formData.dataAdmissao) return;
-    const anoAdmissao = new Date(formData.dataAdmissao).getFullYear();
-    const novoPeriodo: PeriodoFeriasVencidas = {
-      id: crypto.randomUUID(),
-      anoInicio: anoAdmissao,
-      anoFim: anoAdmissao + 1,
-    };
-
-    setFormData((prev) => ({
-      ...prev,
-      feriasPeriodosVencidos: [...prev.feriasPeriodosVencidos, novoPeriodo],
-    }));
+    setFormData((prev) => {
+      const livres = listarPeriodosAquisitivosVencidos(
+        prev.dataAdmissao,
+        prev.dataDemissao
+      ).filter(
+        (ano) => !prev.feriasPeriodosVencidos.some((p) => p.anoInicio === ano)
+      );
+      if (livres.length === 0) return prev;
+      // O período mais recente é o que mais costuma estar pendente
+      const anoInicio = livres[livres.length - 1];
+      return {
+        ...prev,
+        feriasPeriodosVencidos: [
+          ...prev.feriasPeriodosVencidos,
+          { id: crypto.randomUUID(), anoInicio },
+        ],
+      };
+    });
   };
 
   const removerPeriodo = (id: string) => {

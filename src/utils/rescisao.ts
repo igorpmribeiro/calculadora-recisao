@@ -1,422 +1,315 @@
+import { FormData, MotivoRescisao, Resultado } from "../types/Resultado";
 import {
-  FormData,
-  MotivoRescisao,
-  PeriodoFeriasVencidas,
-  Resultado,
-} from "../types/Resultado";
-import { calculateINSS, calculateIRRF } from "./descontos";
+  addDays,
+  addMonths,
+  diasComerciaisNoMes,
+  diffDias,
+  mesesCivisCom15Dias,
+  mesesCompletos,
+  parseDate,
+} from "./datas";
+import { arredondar, calculateINSS, calculateIRRF } from "./descontos";
+import { ANO_FINAL_TABELAS, ANO_INICIAL_TABELAS } from "./tabelas";
 
-const parseDate = (value: string) => {
-  if (!value) return null;
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return null;
-  return new Date(year, month - 1, day);
+const ALIQUOTA_FGTS = 0.08;
+const LIMITE_SAQUE_ACORDO = 0.8; // CLT, art. 484-A, §1º
+
+const PERCENTUAL_MULTA: Record<MotivoRescisao, number> = {
+  [MotivoRescisao.DEMISSAO_SEM_JUSTA_CAUSA]: 0.4,
+  [MotivoRescisao.ACORDO]: 0.2,
+  [MotivoRescisao.PEDIDO_DEMISSAO]: 0,
+  [MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA]: 0,
 };
 
-const addMonthsClamped = (date: Date, months: number) => {
-  const base = new Date(date.getFullYear(), date.getMonth() + months, 1);
-  const lastDay = new Date(
-    base.getFullYear(),
-    base.getMonth() + 1,
-    0
-  ).getDate();
-  return new Date(
-    base.getFullYear(),
-    base.getMonth(),
-    Math.min(date.getDate(), lastDay)
-  );
+const centavos = (valor: string) => Number(valor || 0) / 100;
+
+/** Contrato válido, com `fim` exclusivo (dia seguinte ao desligamento). */
+const lerContrato = (dataAdmissao: string, dataDemissao: string) => {
+  const inicio = parseDate(dataAdmissao);
+  const demissao = parseDate(dataDemissao);
+  if (!inicio || !demissao || demissao < inicio) return null;
+  return { inicio, demissao, fim: addDays(demissao, 1) };
 };
 
-const daysBetweenInclusive = (start: Date, end: Date) => {
-  const startUtc = Date.UTC(
-    start.getFullYear(),
-    start.getMonth(),
-    start.getDate()
-  );
-  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
-  const diff = Math.floor((endUtc - startUtc) / (24 * 60 * 60 * 1000));
-  return diff + 1;
+/** Início do período aquisitivo em curso na data do desligamento. */
+const inicioAquisitivoAtual = (inicio: Date, fim: Date) =>
+  addMonths(inicio, Math.floor(mesesCompletos(inicio, fim) / 12) * 12);
+
+/** CLT, art. 146: 1/12 por mês do período aquisitivo ou fração acima de 14 dias. */
+const avosFerias = (inicioPeriodo: Date, fim: Date) => {
+  const meses = mesesCompletos(inicioPeriodo, fim);
+  return meses + (diffDias(addMonths(inicioPeriodo, meses), fim) > 14 ? 1 : 0);
 };
 
-const countMonthsWith15Days = (start: Date, end: Date) => {
-  if (end < start) return 0;
-  const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
-  const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
-  let count = 0;
-
-  while (cursor <= endMonth) {
-    const monthStart = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-    const monthEnd = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
-    const rangeStart = start > monthStart ? start : monthStart;
-    const rangeEnd = end < monthEnd ? end : monthEnd;
-
-    if (rangeEnd >= rangeStart) {
-      const daysWorked = daysBetweenInclusive(rangeStart, rangeEnd);
-      if (daysWorked >= 15) {
-        count += 1;
-      }
-    }
-
-    cursor.setMonth(cursor.getMonth() + 1);
-  }
-
-  return count;
+/** Avos no ano do desligamento; o aviso projetado pode avançar pelo ano seguinte. */
+const avos13 = (inicio: Date, demissao: Date, fim: Date) => {
+  const inicioAno = new Date(demissao.getFullYear(), 0, 1);
+  return mesesCivisCom15Dias(inicio > inicioAno ? inicio : inicioAno, fim);
 };
 
-const getStartOfCurrentAquisitivo = (admissao: Date, demissao: Date) => {
-  let start = new Date(admissao);
-  while (addMonthsClamped(start, 12) <= demissao) {
-    start = addMonthsClamped(start, 12);
-  }
-  return start;
-};
-
-const calcularDiasTrabalhadosUltimoMes = (dataDemissao: Date): number => {
-  const ultimoDia = dataDemissao.getDate();
-  const diasNoMes = new Date(
-    dataDemissao.getFullYear(),
-    dataDemissao.getMonth() + 1,
-    0
-  ).getDate();
-
-  if (ultimoDia === diasNoMes) {
-    return 30;
-  }
-
-  return Math.min(ultimoDia, 30);
-};
-
-const calcularFeriasVencidas = (
-  salario: number,
-  temFeriasVencidas: boolean,
-  periodos: PeriodoFeriasVencidas[],
-  dataAdmissao: Date,
-  dataDemissao: Date
-) => {
-  if (!temFeriasVencidas || periodos.length === 0) {
-    return {
-      valorFeriasVencidas: 0,
-      umTercoFeriasVencidas: 0,
-      feriasVencidasTotal: 0,
-    };
-  }
-
-  let totalBase = 0;
-
-  periodos.forEach((periodo) => {
-    const inicio = new Date(
-      periodo.anoInicio,
-      dataAdmissao.getMonth(),
-      dataAdmissao.getDate()
-    );
-    const fimAquisitivo = addMonthsClamped(inicio, 12);
-    if (dataDemissao < fimAquisitivo) return;
-
-    const fimConcessivo = addMonthsClamped(fimAquisitivo, 12);
-    const emDobro = dataDemissao > fimConcessivo;
-
-    totalBase += salario * (emDobro ? 2 : 1);
-  });
-
-  const umTercoFeriasVencidas = totalBase / 3;
-  const feriasVencidasTotal = totalBase + umTercoFeriasVencidas;
-
-  return {
-    valorFeriasVencidas: totalBase,
-    umTercoFeriasVencidas,
-    feriasVencidasTotal,
-  };
-};
-
+/** Ano de início de cada período aquisitivo já completo. */
 export const listarPeriodosAquisitivosVencidos = (
   dataAdmissao: string,
   dataDemissao: string
-) => {
-  const adm = parseDate(dataAdmissao);
-  const dem = parseDate(dataDemissao);
-  if (!adm || !dem || dem < adm) return [] as number[];
-
-  const anos: number[] = [];
-  let start = new Date(adm);
-
-  while (addMonthsClamped(start, 12) <= dem) {
-    anos.push(start.getFullYear());
-    start = addMonthsClamped(start, 12);
-  }
-
-  return anos;
+): number[] => {
+  const contrato = lerContrato(dataAdmissao, dataDemissao);
+  if (!contrato) return [];
+  const anos = Math.floor(mesesCompletos(contrato.inicio, contrato.fim) / 12);
+  return Array.from({ length: anos }, (_, i) => contrato.inicio.getFullYear() + i);
 };
 
 export const calcularMesesFeriasProporcionais = (
   dataAdmissao: string,
   dataDemissao: string
-) => {
-  const adm = parseDate(dataAdmissao);
-  const dem = parseDate(dataDemissao);
-  if (!adm || !dem || dem < adm) return 0;
-
-  const inicioPeriodo = getStartOfCurrentAquisitivo(adm, dem);
-  return countMonthsWith15Days(inicioPeriodo, dem);
+): number => {
+  const contrato = lerContrato(dataAdmissao, dataDemissao);
+  if (!contrato) return 0;
+  const { inicio, fim } = contrato;
+  return avosFerias(inicioAquisitivoAtual(inicio, fim), fim);
 };
 
-export const calcularMesesDecimoTerceiro = (
-  dataAdmissao: string,
-  dataDemissao: string
-) => {
-  const adm = parseDate(dataAdmissao);
-  const dem = parseDate(dataDemissao);
-  if (!adm || !dem || dem < adm) return 0;
-
-  const inicioAno = new Date(dem.getFullYear(), 0, 1);
-  const inicioCalculo = adm > inicioAno ? adm : inicioAno;
-
-  return countMonthsWith15Days(inicioCalculo, dem);
-};
-
-export const calcularMesesTrabalhados = (
-  dataAdmissao: string,
-  dataDemissao: string
-) => {
-  const adm = parseDate(dataAdmissao);
-  const dem = parseDate(dataDemissao);
-  if (!adm || !dem || dem < adm) return 0;
-
-  return countMonthsWith15Days(adm, dem);
-};
-
+/** Lei 12.506/2011: 30 dias + 3 por ano completo, até 90. */
 export const calcularDiasAvisoPrevio = (
   dataAdmissao: string,
   dataDemissao: string
-) => {
-  const adm = parseDate(dataAdmissao);
-  const dem = parseDate(dataDemissao);
-  if (!adm || !dem || dem < adm) return 30;
-
-  const diffEmAnos = dem.getFullYear() - adm.getFullYear();
-  const mesAtualMaior =
-    dem.getMonth() > adm.getMonth() ||
-    (dem.getMonth() === adm.getMonth() && dem.getDate() >= adm.getDate());
-  const anosCompletos = mesAtualMaior ? diffEmAnos : diffEmAnos - 1;
-  const diasAdicionais = Math.max(0, anosCompletos * 3);
-  const diasAviso = 30 + diasAdicionais;
-
-  return Math.min(90, Math.max(30, diasAviso));
+): number => {
+  const contrato = lerContrato(dataAdmissao, dataDemissao);
+  if (!contrato) return 30;
+  const anos = Math.floor(mesesCompletos(contrato.inicio, contrato.fim) / 12);
+  return Math.min(90, 30 + anos * 3);
 };
 
-export const calcularRescisao = (formData: FormData): Resultado => {
-  const salario = Number(formData.ultimoSalario) / 100;
-  const adm = parseDate(formData.dataAdmissao);
-  const dem = parseDate(formData.dataDemissao);
+/**
+ * Depósitos até o mês anterior ao desligamento, supondo a remuneração atual em
+ * todo o contrato: salários, 13º dos anos anteriores e 1/3 das férias gozadas.
+ */
+const estimarSaldoFgts = (
+  remuneracao: number,
+  inicio: Date,
+  demissao: Date,
+  periodosGozados: number
+) => {
+  const mesRescisao = new Date(demissao.getFullYear(), demissao.getMonth(), 1);
+  let base = 0;
+  let mes = new Date(inicio.getFullYear(), inicio.getMonth(), 1);
+  while (mes < mesRescisao) {
+    const proximo = new Date(mes.getFullYear(), mes.getMonth() + 1, 1);
+    base += (remuneracao / 30) * diasComerciaisNoMes(inicio, proximo);
+    mes = proximo;
+  }
+  for (let ano = inicio.getFullYear(); ano < demissao.getFullYear(); ano += 1) {
+    const de = ano === inicio.getFullYear() ? inicio : new Date(ano, 0, 1);
+    base +=
+      (remuneracao / 12) * mesesCivisCom15Dias(de, new Date(ano + 1, 0, 1));
+  }
+  base += (remuneracao / 3) * periodosGozados;
+  return arredondar(base * ALIQUOTA_FGTS);
+};
 
-  if (!salario || !adm || !dem || dem < adm) {
-    return {
-      mesesTrabalhados: 0,
-      mesesDecimoTerceiro: 0,
-      mesesFeriasProporcionais: 0,
-      saldoSalario: 0,
-      valorFeriasProporcionais: 0,
-      umTercoFerias: 0,
-      feriasVencidasTotal: 0,
-      valorFeriasVencidas: 0,
-      umTercoFeriasVencidas: 0,
-      decimoTerceiro: 0,
-      avisoIndenizado: 0,
-      saldoFgts: 0,
-      fgtsSobreSaldo: 0,
-      fgtsSobreAviso: 0,
-      fgtsSobre13: 0,
-      fgtsTotal: 0,
-      multaFgts: 0,
-      // Novos campos zerados
-      inssSobreSaldoSalario: 0,
-      inssSobre13: 0,
-      irrfSobreSalario: 0,
-      irrfSobre13: 0,
-      irrfSobreFerias: 0,
-      totalDescontos: 0,
-      totalVerbas: 0,
-      totalLiquido: 0,
-      totalFgtsSaque: 0,
-      decimoTerceiroSobreAviso: 0,
-      feriasProporcionaisSobreAviso: 0,
-      umTercoFeriasSobreAviso: 0,
-      motivoRescisao: formData.motivoRescisao,
-    };
+/** Retorna null se faltar salário ou se as datas forem inválidas. */
+export const calcularRescisao = (formData: FormData): Resultado | null => {
+  const contrato = lerContrato(formData.dataAdmissao, formData.dataDemissao);
+  const salario = centavos(formData.ultimoSalario);
+  if (!contrato || salario <= 0) return null;
+
+  const { inicio, demissao, fim } = contrato;
+  const { motivoRescisao: motivo, dataDemissao } = formData;
+  // Horas extras, comissões e adicionais habituais entram em aviso, 13º e férias
+  const remuneracao = salario + centavos(formData.mediaVariaveis);
+  const dependentes = Math.max(0, Math.floor(Number(formData.dependentes) || 0));
+  const justaCausa = motivo === MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA;
+  const acordo = motivo === MotivoRescisao.ACORDO;
+  const pedido = motivo === MotivoRescisao.PEDIDO_DEMISSAO;
+  const observacoes: string[] = [];
+
+  // --- Aviso prévio ---
+  const temAvisoIndenizado =
+    formData.avisoPrevioIndenizado && !justaCausa && !pedido;
+  const diasAviso = temAvisoIndenizado
+    ? calcularDiasAvisoPrevio(formData.dataAdmissao, dataDemissao)
+    : 0;
+  const diasAvisoPago = acordo ? diasAviso / 2 : diasAviso;
+  const avisoIndenizado = arredondar((remuneracao / 30) * diasAvisoPago);
+  // O aviso indenizado integra o tempo de serviço (CLT, art. 487, §1º)
+  const fimProjetado = addDays(fim, Math.ceil(diasAvisoPago));
+  if (acordo && temAvisoIndenizado) {
+    observacoes.push(
+      "No acordo, o aviso é pago pela metade e projetamos no 13º e nas férias só os dias pagos. Há quem defenda a projeção integral."
+    );
   }
 
-  const diasAvisoInformado = Number(formData.diasAvisoPrevio) || 30;
-  const diasAviso = Math.min(90, Math.max(30, diasAvisoInformado));
+  // --- Saldo de salário ---
+  const diasSaldoSalario = diasComerciaisNoMes(inicio, fim);
+  const saldoSalario = arredondar((salario / 30) * diasSaldoSalario);
 
-  const mesesTrabalhados = calcularMesesTrabalhados(
-    formData.dataAdmissao,
-    formData.dataDemissao
-  );
+  // --- 13º proporcional ---
+  const avosDecimoTerceiro = justaCausa
+    ? 0
+    : avos13(inicio, demissao, fimProjetado);
+  const avosDecimoTerceiroAviso = justaCausa
+    ? 0
+    : avosDecimoTerceiro - avos13(inicio, demissao, fim);
+  const decimoTerceiro = arredondar((remuneracao / 12) * avosDecimoTerceiro);
 
-  const mesesDecimoTerceiro = calcularMesesDecimoTerceiro(
-    formData.dataAdmissao,
-    formData.dataDemissao
-  );
-
-  const mesesFeriasProporcionais = calcularMesesFeriasProporcionais(
-    formData.dataAdmissao,
-    formData.dataDemissao
-  );
-
-  const consideraAviso =
-    formData.motivoRescisao === MotivoRescisao.DEMISSAO_SEM_JUSTA_CAUSA ||
-    formData.motivoRescisao === MotivoRescisao.ACORDO;
-
-  const diasAvisoPago =
-    consideraAviso && formData.avisoPrevioIndenizado
-      ? formData.motivoRescisao === MotivoRescisao.ACORDO
-        ? Math.ceil(diasAviso / 2)
-        : diasAviso
-      : 0;
-
-  const avisoIndenizado = diasAvisoPago
-    ? (salario / 30) * diasAvisoPago
+  // --- Férias proporcionais ---
+  const inicioPeriodo = inicioAquisitivoAtual(inicio, fim);
+  const temFeriasProporcionais =
+    formData.incluirFeriasProporcionais && !justaCausa;
+  const avosFeriasTotal = temFeriasProporcionais
+    ? avosFerias(inicioPeriodo, fimProjetado)
     : 0;
-
-  const avosAviso = diasAvisoPago
-    ? Math.floor(diasAvisoPago / 30) + (diasAvisoPago % 30 >= 15 ? 1 : 0)
+  const avosFeriasAviso = temFeriasProporcionais
+    ? avosFeriasTotal - avosFerias(inicioPeriodo, fim)
     : 0;
+  const feriasProporcionais = arredondar((remuneracao / 12) * avosFeriasTotal);
+  const umTercoFeriasProporcionais = arredondar(feriasProporcionais / 3);
 
-  const mesesDecimoTerceiroTotal = Math.min(12, mesesDecimoTerceiro + avosAviso);
-  const mesesFeriasTotal = Math.min(12, mesesFeriasProporcionais + avosAviso);
+  // --- Férias vencidas (devidas em qualquer motivo) ---
+  const periodosCompletos = listarPeriodosAquisitivosVencidos(
+    formData.dataAdmissao,
+    dataDemissao
+  );
+  const periodosVencidos = formData.temFeriasVencidas
+    ? periodosCompletos.filter((ano) =>
+        formData.feriasPeriodosVencidos.some((p) => p.anoInicio === ano)
+      )
+    : [];
+  const feriasVencidas = arredondar(
+    periodosVencidos.reduce((total, ano) => {
+      // Em dobro se o período concessivo já terminou (CLT, art. 137)
+      const fimConcessivo = addMonths(
+        inicio,
+        (ano - inicio.getFullYear() + 2) * 12
+      );
+      return total + remuneracao * (fim > fimConcessivo ? 2 : 1);
+    }, 0)
+  );
+  const umTercoFeriasVencidas = arredondar(feriasVencidas / 3);
 
-  const decimoTerceiro =
-    formData.motivoRescisao === MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA
-      ? 0
-      : Number(((salario * mesesDecimoTerceiroTotal) / 12).toFixed(2));
-
-  const decimoTerceiroSobreAviso = Number(
-    ((salario / 12) * avosAviso).toFixed(2)
+  const totalVerbas = arredondar(
+    saldoSalario +
+      avisoIndenizado +
+      decimoTerceiro +
+      feriasProporcionais +
+      umTercoFeriasProporcionais +
+      feriasVencidas +
+      umTercoFeriasVencidas
   );
 
-  const feriasProporcionaisBase = formData.incluirFeriasProporcionais
-    ? Number(((salario * mesesFeriasTotal) / 12).toFixed(2))
-    : 0;
-
-  const feriasProporcionais =
-    formData.motivoRescisao === MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA
-      ? 0
-      : feriasProporcionaisBase;
-
-  const umTercoFerias = Number((feriasProporcionais / 3).toFixed(2));
-
-  const feriasProporcionaisSobreAviso = Number(
-    ((salario / 12) * avosAviso).toFixed(2)
+  // --- Descontos: aviso e férias indenizados não têm INSS nem IRRF ---
+  const inssSobreSaldoSalario = calculateINSS(saldoSalario, dataDemissao);
+  const inssSobre13 = calculateINSS(decimoTerceiro, dataDemissao);
+  const irrfSobreSalario = calculateIRRF(
+    saldoSalario,
+    inssSobreSaldoSalario,
+    dependentes,
+    dataDemissao
   );
-  const umTercoFeriasSobreAviso = Number(
-    (feriasProporcionaisSobreAviso / 3).toFixed(2)
+  const irrfSobre13 = calculateIRRF(
+    decimoTerceiro,
+    inssSobre13,
+    dependentes,
+    dataDemissao
   );
-
-  const {
-    valorFeriasVencidas,
-    umTercoFeriasVencidas,
-    feriasVencidasTotal,
-  } = calcularFeriasVencidas(
-    salario,
-    formData.temFeriasVencidas,
-    formData.feriasPeriodosVencidos,
-    adm,
-    dem
+  // CLT, art. 487, §2º, limitado a uma remuneração (art. 477, §5º)
+  const descontoAviso = pedido && formData.avisoNaoCumprido ? salario : 0;
+  const descontoAdiantamento13 = centavos(formData.adiantamento13);
+  const totalDescontos = arredondar(
+    inssSobreSaldoSalario +
+      inssSobre13 +
+      irrfSobreSalario +
+      irrfSobre13 +
+      descontoAviso +
+      descontoAdiantamento13
   );
-
-  const diasTrabalhados = calcularDiasTrabalhadosUltimoMes(dem);
-  const saldoSalario = Number(((salario / 30) * diasTrabalhados).toFixed(2));
-
-  // --- CÁLCULO DE DESCONTOS ---
-  // INSS
-  const inssSobreSaldoSalario = calculateINSS(saldoSalario);
-  const inssSobre13 = calculateINSS(decimoTerceiro); // DecimoTerceiro inclui a projeção do aviso, que é tributada de INSS (exceto se for Indenizado? Na prática, aviso indenizado não tem INSS, mas a projeção do 13º no aviso indenizado TEM INSS). 
-  // Na verdade, Aviso Previo Indenizado nÃ£o tem INSS. O 13o sobre Aviso Indenizado TEM INSS. O Saldo de SalÃ¡rio TEM INSS.
-  
-  // IRRF
-  // Base IRRF Salario = Saldo Salario - INSS Saldo - Dependentes
-  const baseIrrfSalario = Math.max(0, saldoSalario - inssSobreSaldoSalario);
-  const irrfSobreSalario = calculateIRRF(baseIrrfSalario, saldoSalario);
-
-  // Base IRRF 13o = 13o Total - INSS 13o
-  const baseIrrf13 = Math.max(0, decimoTerceiro - inssSobre13);
-  const irrfSobre13 = calculateIRRF(baseIrrf13, decimoTerceiro);
-
-  const irrfSobreFerias = 0; // Férias indenizadas na rescisão são isentas de IRRF (Súmula 386 STJ)
-
-  const totalDescontos = Number((inssSobreSaldoSalario + inssSobre13 + irrfSobreSalario + irrfSobre13 + irrfSobreFerias).toFixed(2));
+  if (totalDescontos > totalVerbas) {
+    observacoes.push(
+      "Os descontos passaram das verbas: o líquido foi mostrado como zero."
+    );
+  }
 
   // --- FGTS ---
-  const fgtsSobreSaldo = Number((saldoSalario * 0.08).toFixed(2));
-  const fgtsSobreAviso = Number((avisoIndenizado * 0.08).toFixed(2)); // Súmula 305 TST - Incide FGTS sobre aviso prévio (trabalhado ou indenizado)
-  const fgtsSobre13 = Number((decimoTerceiro * 0.08).toFixed(2));
-
-  const fimMesAnterior = new Date(dem.getFullYear(), dem.getMonth(), 0);
-  const mesesFgts = countMonthsWith15Days(adm, fimMesAnterior);
-  const saldoFgts = Number((salario * 0.08 * mesesFgts).toFixed(2));
-
-  const fgtsDepositos = Number(
-    (saldoFgts + fgtsSobreSaldo + fgtsSobreAviso + fgtsSobre13).toFixed(2)
+  const fgtsEstimado = !formData.saldoFgts;
+  const saldoFgts = fgtsEstimado
+    ? estimarSaldoFgts(
+        remuneracao,
+        inicio,
+        demissao,
+        periodosCompletos.length - periodosVencidos.length
+      )
+    : centavos(formData.saldoFgts);
+  if (fgtsEstimado) {
+    observacoes.push(
+      "O saldo do FGTS é uma estimativa com a remuneração atual, sem juros nem saques. Informe o valor do extrato para um resultado melhor."
+    );
+  }
+  // No extrato, o depósito sobre o adiantamento do 13º já foi feito
+  const base13Fgts = fgtsEstimado
+    ? decimoTerceiro
+    : Math.max(0, decimoTerceiro - descontoAdiantamento13);
+  const fgtsSemAviso = arredondar(
+    (saldoSalario + base13Fgts) * ALIQUOTA_FGTS
   );
+  const fgtsSobreAviso = arredondar(avisoIndenizado * ALIQUOTA_FGTS);
+  const fgtsRescisao = arredondar(fgtsSemAviso + fgtsSobreAviso);
+  // O depósito sobre o aviso indenizado não entra na base (OJ 42, II, SDI-1/TST)
+  const percentualMulta = PERCENTUAL_MULTA[motivo];
+  const multaFgts = arredondar((saldoFgts + fgtsSemAviso) * percentualMulta);
+  const fgtsTotal = arredondar(saldoFgts + fgtsRescisao + multaFgts);
 
-  const multaFgts =
-    formData.motivoRescisao === MotivoRescisao.DEMISSAO_SEM_JUSTA_CAUSA
-      ? Number((fgtsDepositos * 0.4).toFixed(2))
-      : formData.motivoRescisao === MotivoRescisao.ACORDO
-      ? Number((fgtsDepositos * 0.2).toFixed(2))
-      : 0;
+  let totalFgtsSaque = 0;
+  if (percentualMulta > 0) {
+    if (formData.saqueAniversario) {
+      totalFgtsSaque = multaFgts;
+      observacoes.push(
+        "Com o saque-aniversário ativo, consideramos só a multa como disponível; o saldo continua na conta."
+      );
+    } else {
+      totalFgtsSaque = acordo
+        ? arredondar(fgtsTotal * LIMITE_SAQUE_ACORDO)
+        : fgtsTotal;
+    }
+  }
 
-  const totalVerbas = Number(
-    (
-      saldoSalario +
-      feriasProporcionais +
-      umTercoFerias +
-      feriasVencidasTotal +
-      decimoTerceiro +
-      avisoIndenizado
-    ).toFixed(2)
-  );
-
-  const totalLiquido = Number((totalVerbas - totalDescontos).toFixed(2));
-  const fgtsTotal = Number((fgtsDepositos + multaFgts).toFixed(2));
-  const totalFgtsSaque = formData.motivoRescisao === MotivoRescisao.PEDIDO_DEMISSAO 
-    || formData.motivoRescisao === MotivoRescisao.DEMISSAO_COM_JUSTA_CAUSA
-      ? 0 // Não saca FGTS nesses casos
-      : fgtsTotal;
+  const ano = demissao.getFullYear();
+  if (ano < ANO_INICIAL_TABELAS || ano > ANO_FINAL_TABELAS) {
+    observacoes.push(
+      `As tabelas de INSS e IRRF cobrem ${ANO_INICIAL_TABELAS} e ${ANO_FINAL_TABELAS}. Para ${ano}, usamos a mais próxima, e os descontos podem mudar.`
+    );
+  }
 
   return {
-    mesesTrabalhados,
-    mesesDecimoTerceiro: mesesDecimoTerceiroTotal,
-    mesesFeriasProporcionais: mesesFeriasTotal,
+    motivoRescisao: motivo,
+    mesesTrabalhados: mesesCompletos(inicio, fim),
+    diasSaldoSalario,
+    diasAvisoPago,
+    avosDecimoTerceiro,
+    avosDecimoTerceiroAviso,
+    avosFerias: avosFeriasTotal,
+    avosFeriasAviso,
     saldoSalario,
-    valorFeriasProporcionais: feriasProporcionais,
-    umTercoFerias,
-    feriasVencidasTotal,
-    valorFeriasVencidas,
-    umTercoFeriasVencidas,
-    decimoTerceiro,
     avisoIndenizado,
-    saldoFgts,
-    fgtsSobreSaldo,
-    fgtsSobreAviso,
-    fgtsSobre13,
-    fgtsTotal,
-    multaFgts,
-    
-    // Novos campos
+    decimoTerceiro,
+    feriasProporcionais,
+    umTercoFeriasProporcionais,
+    feriasVencidas,
+    umTercoFeriasVencidas,
+    totalVerbas,
     inssSobreSaldoSalario,
     inssSobre13,
     irrfSobreSalario,
     irrfSobre13,
-    irrfSobreFerias,
+    descontoAviso,
+    descontoAdiantamento13,
     totalDescontos,
-    
-    totalVerbas,
-    totalLiquido,
+    totalLiquido: Math.max(0, arredondar(totalVerbas - totalDescontos)),
+    fgtsEstimado,
+    saldoFgts,
+    fgtsRescisao,
+    percentualMulta,
+    multaFgts,
+    fgtsTotal,
     totalFgtsSaque,
-
-    decimoTerceiroSobreAviso,
-    feriasProporcionaisSobreAviso,
-    umTercoFeriasSobreAviso,
-    motivoRescisao: formData.motivoRescisao,
+    observacoes,
   };
 };

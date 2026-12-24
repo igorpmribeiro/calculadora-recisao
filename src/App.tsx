@@ -30,7 +30,7 @@ function App() {
         <title>Calculadora de Rescisão de Contrato de Trabalho | CLT 2026</title>
         <meta
           name="description"
-          content="Calcule sua rescisão de contrato trabalhista de acordo com a CLT atualizada (2026). Cálculo preciso de férias, 13º, aviso prévio, multa FGTS e descontos oficiais."
+          content="Calcule sua rescisão de contrato trabalhista de acordo com a CLT atualizada (2026). Simulação de férias, 13º, aviso prévio, multa FGTS e descontos oficiais."
         />
         <meta
           name="keywords"
@@ -49,7 +49,7 @@ function App() {
               Cálculo de Rescisão Trabalhista
             </h1>
             <p className="text-lg text-slate-600 max-w-3xl mx-auto">
-              Simule o valor exato da sua rescisão de contrato de acordo com as regras da CLT atualizadas para 2026. 
+              Estime o valor da sua rescisão com as regras da CLT e as tabelas de INSS e IRRF de 2026. 
               Considere Férias, 13º Salário, Aviso Prévio e Multa do FGTS.
             </p>
           </div>

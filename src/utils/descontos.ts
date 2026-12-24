@@ -1,103 +1,53 @@
-export const calculateINSS = (salarioBruto: number): number => {
-  if (salarioBruto <= 0) return 0;
+import { TABELAS_INSS, TABELAS_IRRF, tabelaVigente } from "./tabelas";
 
-  // Tabela INSS 2025/2026 (Estimativa baseada na progressão salarial)
-  const TETO_INSS = 8157.41;
-  const faixas = [
-    { limite: 1518.00, aliquota: 0.075 },
-    { limite: 2793.88, aliquota: 0.09 },
-    { limite: 4190.83, aliquota: 0.12 },
-    { limite: 8157.41, aliquota: 0.14 },
-  ];
+/** Arredonda para centavos; o toFixed(6) limpa o erro binário (121,575 → 121,58). */
+export const arredondar = (valor: number) =>
+  Math.round(Number((valor * 100).toFixed(6))) / 100;
 
-  let descontoINSS = 0;
-  const valorRestante = Math.min(salarioBruto, TETO_INSS);
-
-  // Faixa 1
-  if (valorRestante > 0) {
-    const baseFaixa = Math.min(valorRestante, faixas[0].limite);
-    descontoINSS += baseFaixa * faixas[0].aliquota;
-    // Não subtraímos do valorRestante pois o cálculo é progressivo sobre *fatias*
-    // Mas para facilitar a lógica de "fatias":
-  }
-
-  // Refazendo lógica de fatias para ser mais exato:
+/** INSS progressivo: cada alíquota incide só sobre a fatia da sua faixa. */
+export const calculateINSS = (base: number, data: string): number => {
   let imposto = 0;
-  let salarioParaCalculo = Math.min(salarioBruto, TETO_INSS);
+  let limiteAnterior = 0;
 
-  // 1ª Faixa
-  const faixa1 = Math.min(salarioParaCalculo, faixas[0].limite);
-  imposto += faixa1 * faixas[0].aliquota;
-  salarioParaCalculo -= faixa1;
-
-  // 2ª Faixa
-  if (salarioParaCalculo > 0) {
-    const faixa2range = faixas[1].limite - faixas[0].limite;
-    const faixa2 = Math.min(salarioParaCalculo, faixa2range);
-    imposto += faixa2 * faixas[1].aliquota;
-    salarioParaCalculo -= faixa2;
+  for (const { limite, aliquota } of tabelaVigente(TABELAS_INSS, data).faixas) {
+    if (base <= limiteAnterior) break;
+    imposto += (Math.min(base, limite) - limiteAnterior) * aliquota;
+    limiteAnterior = limite;
   }
 
-  // 3ª Faixa
-  if (salarioParaCalculo > 0) {
-    const faixa3range = faixas[2].limite - faixas[1].limite;
-    const faixa3 = Math.min(salarioParaCalculo, faixa3range);
-    imposto += faixa3 * faixas[2].aliquota;
-    salarioParaCalculo -= faixa3;
-  }
-
-  // 4ª Faixa
-  if (salarioParaCalculo > 0) {
-    // Como já limitamos ao Teto no início, o que sobrar é tudo da 4ª faixa
-    imposto += salarioParaCalculo * faixas[3].aliquota;
-  }
-
-  return Number(imposto.toFixed(2));
+  return arredondar(imposto);
 };
 
-export const calculateIRRF = (baseCalculo: number, salarioBruto?: number): number => {
-  if (baseCalculo <= 0) return 0;
+/**
+ * IRRF sobre um rendimento tributável (saldo de salário ou 13º, sempre em
+ * separado). Usa o que for melhor para o trabalhador: deduções legais (INSS e
+ * dependentes) ou desconto simplificado.
+ */
+export const calculateIRRF = (
+  rendimento: number,
+  inss: number,
+  dependentes: number,
+  data: string
+): number => {
+  if (rendimento <= 0) return 0;
 
-  // Dedução por dependente seria R$ 189,59, mas não temos input para dependentes por enquanto.
-  // Assumindo 0 dependentes.
-  // Desconto Simplificado: R$ 607,20 (se for mais vantajoso que as deduções legais) - opcional.
+  const tabela = tabelaVigente(TABELAS_IRRF, data);
+  const deducoes = Math.max(
+    inss + dependentes * tabela.deducaoDependente,
+    tabela.descontoSimplificado
+  );
+  const base = Math.max(0, rendimento - deducoes);
+  const faixa = tabela.faixas.find(({ limite }) => base <= limite)!;
+  const imposto = Math.max(0, base * faixa.aliquota - faixa.deducao);
 
-  // Tabela IRRF 2026 - Tabela Tradicional
-  const faixas = [
-    { limite: 2428.80, aliquota: 0, deducao: 0 },
-    { limite: 2826.65, aliquota: 0.075, deducao: 182.16 },
-    { limite: 3751.05, aliquota: 0.15, deducao: 394.16 },
-    { limite: 4664.68, aliquota: 0.225, deducao: 675.49 },
-    { limite: Infinity, aliquota: 0.275, deducao: 908.73 },
-  ];
-
-  let faixaEncontrada = faixas[0];
-
-  for (const faixa of faixas) {
-    if (baseCalculo <= faixa.limite) {
-      faixaEncontrada = faixa;
-      break;
-    }
-    // Se for maior que todas (ultimo loop), pega a última (Infinity)
-    if (faixa.limite === Infinity) {
-      faixaEncontrada = faixa;
-    }
+  // A lei mede a redução pelo rendimento tributável, não pela base já deduzida
+  const { reducao } = tabela;
+  let valorReducao = 0;
+  if (reducao && rendimento <= reducao.limiteIsencao) {
+    valorReducao = reducao.reducaoMaxima;
+  } else if (reducao && rendimento <= reducao.limiteReducao) {
+    valorReducao = reducao.constante - reducao.fator * rendimento;
   }
 
-  let imposto = (baseCalculo * faixaEncontrada.aliquota) - faixaEncontrada.deducao;
-  imposto = Math.max(0, imposto);
-
-  // Nova regra 2026: Redução para rendas até 7.350
-  if (salarioBruto && salarioBruto > 0) {
-    if (salarioBruto <= 5000.00) {
-       // Isenção total para quem ganha até R$ 5 mil
-       imposto = 0;
-    } else if (salarioBruto <= 7350.00) {
-       // Redução gradual
-       const reducao = 978.62 - (0.133145 * salarioBruto);
-       imposto = Math.max(0, imposto - reducao);
-    }
-  }
-
-  return Number(imposto.toFixed(2));
+  return arredondar(Math.max(0, imposto - valorReducao));
 };

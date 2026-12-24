@@ -8,60 +8,66 @@ export enum MotivoRescisao {
 export interface PeriodoFeriasVencidas {
   id: string;
   anoInicio: number;
-  anoFim: number;
 }
 
+/** Valores em dinheiro vêm do formulário como texto, em centavos. */
 export interface FormData {
   dataAdmissao: string;
+  /** Último dia trabalhado (aviso indenizado) ou último dia do aviso trabalhado. */
   dataDemissao: string;
   ultimoSalario: string;
-  diasAvisoPrevio: string;
+  mediaVariaveis: string;
+  dependentes: string;
   motivoRescisao: MotivoRescisao;
   avisoPrevioIndenizado: boolean;
+  /** Só no pedido de demissão: o empregado não cumpriu o aviso. */
+  avisoNaoCumprido: boolean;
   temFeriasVencidas: boolean;
   feriasPeriodosVencidos: PeriodoFeriasVencidas[];
   incluirFeriasProporcionais: boolean;
+  adiantamento13: string;
+  saldoFgts: string;
+  saqueAniversario: boolean;
 }
 
 export interface Resultado {
-  mesesTrabalhados: number;
-  mesesDecimoTerceiro: number;
-  mesesFeriasProporcionais: number;
   motivoRescisao: MotivoRescisao;
+  mesesTrabalhados: number;
+  diasSaldoSalario: number;
+  diasAvisoPago: number;
+  avosDecimoTerceiro: number;
+  avosDecimoTerceiroAviso: number;
+  avosFerias: number;
+  avosFeriasAviso: number;
 
-  // Verbas (Proventos)
+  // Proventos
   saldoSalario: number;
-  valorFeriasProporcionais: number;
-  umTercoFerias: number;
-  valorFeriasVencidas: number;
-  umTercoFeriasVencidas: number;
-  feriasVencidasTotal: number;
-  decimoTerceiro: number;
   avisoIndenizado: number;
-  
-  // FGTS
-  saldoFgts: number;
-  fgtsSobreSaldo: number;
-  fgtsSobre13: number;
-  fgtsSobreAviso: number;
-  fgtsTotal: number;
-  multaFgts: number;
-
-  // Verbas sobre Aviso
-  decimoTerceiroSobreAviso: number;
-  feriasProporcionaisSobreAviso: number;
-  umTercoFeriasSobreAviso: number;
+  decimoTerceiro: number;
+  feriasProporcionais: number;
+  umTercoFeriasProporcionais: number;
+  feriasVencidas: number;
+  umTercoFeriasVencidas: number;
+  totalVerbas: number;
 
   // Descontos
   inssSobreSaldoSalario: number;
   inssSobre13: number;
   irrfSobreSalario: number;
   irrfSobre13: number;
-  irrfSobreFerias: number;
+  descontoAviso: number;
+  descontoAdiantamento13: number;
   totalDescontos: number;
+  totalLiquido: number;
 
-  // Totais
-  totalVerbas: number; // Bruto das verbas recisórias
-  totalLiquido: number; // Liquido a receber
-  totalFgtsSaque: number; // Valor disponível para saque do FGTS (Saldo + Multa)
+  // FGTS
+  fgtsEstimado: boolean;
+  saldoFgts: number;
+  fgtsRescisao: number;
+  percentualMulta: number;
+  multaFgts: number;
+  fgtsTotal: number;
+  totalFgtsSaque: number;
+
+  observacoes: string[];
 }
