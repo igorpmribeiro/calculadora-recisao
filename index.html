@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Calculadora de Rescisão Trabalhista {{ANO}} | CLT</title>
+    <title>Calculadora de Rescisão Trabalhista {{ANO}} | {{NOME}}</title>
     <meta
       name="description"
       content="Calcule sua rescisão CLT com as regras de {{ANO}}: saldo de salário, aviso prévio, 13º, férias, multa do FGTS e descontos. Veja a conta linha por linha."
     />
-    <link rel="canonical" href="https://calculadora-recisao.vercel.app/" />
+    <link rel="canonical" href="{{URL}}/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffc629" />
@@ -18,24 +18,24 @@
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:site_name" content="RescisãoFácil" />
-    <meta property="og:url" content="https://calculadora-recisao.vercel.app/" />
+    <meta property="og:site_name" content="{{NOME}}" />
+    <meta property="og:url" content="{{URL}}/" />
     <meta property="og:title" content="Calculadora de Rescisão Trabalhista {{ANO}}" />
     <meta
       property="og:description"
       content="Veja quanto você deve receber, com a conta linha por linha."
     />
-    <meta property="og:image" content="https://calculadora-recisao.vercel.app/compartilhar.png" />
+    <meta property="og:image" content="{{URL}}/compartilhar.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="RescisãoFácil: calculadora de rescisão trabalhista" />
+    <meta property="og:image:alt" content="{{NOME}}: calculadora de rescisão trabalhista" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "RescisãoFácil",
-        "url": "https://calculadora-recisao.vercel.app/",
+        "name": "{{NOME}}",
+        "url": "{{URL}}/",
         "description": "Calculadora de rescisão de contrato CLT, com INSS, Imposto de Renda, FGTS, férias, 13º e aviso prévio.",
         "applicationCategory": "FinanceApplication",
         "operatingSystem": "Qualquer navegador",

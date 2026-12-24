@@ -1,5 +1,5 @@
 ---
-name: RescisãoFácil
+name: Conta da Rescisão
 description: Calculadora de rescisão com a linguagem da sinalização de atendimento público
 colors:
   sinal: "#ffc629"
@@ -115,7 +115,7 @@ components:
     rounded: "{rounded.campo}"
 ---
 
-# Design System: RescisãoFácil
+# Design System: Conta da Rescisão
 
 ## Overview
 
@@ -207,7 +207,7 @@ Os cantos são de placa metálica: 14px em placas e blocos contornados, 8px em c
 Controles têm contorno de 2px. O filete da placa também tem 2px, fica a 7px da borda e tem raio de 9px, para acompanhar a curva externa.
 
 ### Named Rules
-**A Regra do Filete.** O filete amarelo é interno e só existe sobre petróleo. Ele marca a placa do valor, a opção escolhida e o símbolo da marca.
+**A Regra do Filete.** O filete amarelo é interno e só existe sobre petróleo. Ele marca a placa do valor e a opção escolhida.
 
 ## Components
 
@@ -246,7 +246,7 @@ Cabeça petróleo com cantos de 8px nas tabelas de referência, réguas de 1px e
 Linhas separadas por réguas, com pergunta em negrito e seta de traço que gira em 200ms.
 
 ### Procedência das imagens
-`public/compartilhar.png` e `public/apple-touch-icon.png` foram renderizados a partir de HTML/SVG do projeto, com a fonte Overpass servida pelo próprio site, sem imagem gerada ou de banco. `public/favicon.svg` é o símbolo em uso. `public/favicon.png` é o ícone anterior e não é mais referenciado.
+A logo é um escudo petróleo com uma calculadora amarela e o nome na fonte Outfit (400 e 700), convertido em curvas. As imagens originais, geradas por IA, estão em `marca/`; `public/logo.svg`, `public/logo-negativa.svg` (para fundo petróleo) e `public/favicon.svg` são o redesenho em vetor, e o favicon inverte as cores em navegador escuro. A Outfit só existe na logo: o texto do site é Overpass. `public/compartilhar.png` e `public/apple-touch-icon.png` foram renderizados a partir desses arquivos. `public/favicon.png` é o ícone anterior e não é mais referenciado.
 
 ## Do's and Don'ts
 

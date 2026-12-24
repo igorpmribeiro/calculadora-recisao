@@ -1,4 +1,4 @@
-# Calculadora de Rescisão
+# Conta da Rescisão
 
 Estima as verbas de uma rescisão de contrato CLT, com as tabelas de INSS e IRRF de 2026.
 O cálculo roda todo no navegador: nenhum dado é enviado a um servidor.
@@ -55,10 +55,12 @@ src/
   utils/descontos.ts   cálculo de INSS e IRRF
   utils/datas.ts       contagem de meses, avos e dias
   utils/rescisao.ts    regras da rescisão
+  site.ts              nome e endereço do site
   conteudo.ts          textos, dúvidas e link do escritório
   hooks/               respostas e validação do formulário
   components/          interface
 scripts/prerender.mjs  grava o HTML pronto no build
+marca/                 imagens originais da logo
 ```
 
 ## Tecnologias

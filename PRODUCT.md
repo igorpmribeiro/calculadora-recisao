@@ -25,7 +25,7 @@ Dados à mão: contracheque, carteira de trabalho digital, extrato do app FGTS. 
 - É simulação: não substitui o cálculo da empresa, do sindicato ou de advogado.
 
 ## Brand Commitments
-- Nome: RescisãoFácil. Identidade própria, independente do escritório.
+- Nome: Conta da Rescisão. Domínio escolhido: contadarescisao.com.br (ainda não ativo). Identidade própria, independente do escritório.
 - Escritório indicado: Pellegrini Advocacia (https://pellegriniadvocacia.adv.br), que atende direito do trabalho. O CTA convida ao contato com o escritório e leva à seção oficial de contato do site dele. Texto claro e sem exagero, conforme as regras de publicidade da OAB: sem promessa de resultado, preço, gratuidade ou urgência.
 
 ## Evidence on Hand

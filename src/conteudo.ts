@@ -2,9 +2,9 @@ import { MotivoRescisao, Resultado } from "./types/Resultado";
 
 export const ESCRITORIO = {
   nome: "Pellegrini Advocacia",
-  url: "https://www.pellegriniadvocacia.adv.br/?utm_source=rescisaofacil&utm_medium=calculadora",
+  url: "https://www.pellegriniadvocacia.adv.br/?utm_source=contadarescisao&utm_medium=calculadora",
   contato:
-    "https://www.pellegriniadvocacia.adv.br/?utm_source=rescisaofacil&utm_medium=calculadora#contact",
+    "https://www.pellegriniadvocacia.adv.br/?utm_source=contadarescisao&utm_medium=calculadora#contact",
 };
 
 export const MOTIVOS: { valor: MotivoRescisao; nome: string; ajuda: string }[] = [

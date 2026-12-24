@@ -1,6 +1,7 @@
 import { forwardRef, useState } from "react";
 import { ClipboardDocumentIcon, PrinterIcon } from "@heroicons/react/24/outline";
 import { resumoDoMotivo } from "../conteudo";
+import { SITE } from "../site";
 import { Campos } from "../hooks/useRescisao";
 import { MotivoRescisao, Resultado } from "../types/Resultado";
 import { formatarData, parseDate } from "../utils/datas";
@@ -133,7 +134,7 @@ export const Extrato = forwardRef<HTMLHeadingElement, ExtratoProps>(function Ext
       `Líquido pago pela empresa: ${formatCurrency(r.totalLiquido)}`,
       `Saque do FGTS: ${formatCurrency(r.totalFgtsSaque)}`,
       "",
-      "Feito em https://calculadora-recisao.vercel.app",
+      `Feito em ${SITE.url}`,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(texto);

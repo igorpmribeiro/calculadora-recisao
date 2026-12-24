@@ -1,4 +1,5 @@
 import { ESCRITORIO } from "../conteudo";
+import { SITE } from "../site";
 
 /** A classe diz a partir de que tela o link cabe no cabeçalho. */
 const LINKS = [
@@ -18,10 +19,9 @@ export function Cabecalho() {
       >
         Ir para a calculadora
       </a>
-      <div className="pagina flex min-h-[4rem] items-center justify-between gap-4">
-        <a href="/" className="flex min-h-[2.75rem] items-center gap-2.5 text-xl font-black tracking-[-0.02em]">
-          <img src="/favicon.svg" alt="" width="34" height="34" />
-          RescisãoFácil
+      <div className="pagina flex min-h-[4.5rem] items-center justify-between gap-4">
+        <a href="/" className="flex min-h-[2.75rem] shrink-0 items-center">
+          <img src="/logo.svg" alt={SITE.nome} width="145" height="52" />
         </a>
         <nav aria-label="Seções">
           <ul className="flex gap-6 font-bold">
@@ -42,11 +42,14 @@ export function Cabecalho() {
 export function Rodape() {
   return (
     <footer className="nao-imprime mt-20 bg-petroleo-fundo py-14 text-petroleo-claro [--foco:#ffc629] sm:mt-28">
+      <div className="pagina mb-10">
+        <img src="/logo-negativa.svg" alt={SITE.nome} width="167" height="60" loading="lazy" />
+      </div>
       <div className="pagina grid gap-10 md:grid-cols-3">
         <section aria-labelledby="sobre">
           <h2 id="sobre" className="text-xl text-branco">Sobre</h2>
           <p className="mt-3">
-            O RescisãoFácil estima o valor da rescisão de contratos CLT e mostra a conta completa, com a lei usada em cada parte.
+            A {SITE.nome} estima o valor da rescisão de contratos CLT e mostra a conta completa, com a lei usada em cada parte.
           </p>
           <ul className="mt-3">
             {LINKS.map(([href, nome]) => (
