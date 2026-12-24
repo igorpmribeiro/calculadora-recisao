@@ -1,13 +1,15 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { HelmetProvider } from "react-helmet-async";
+import { StrictMode } from "react";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import App from "./App";
-import "./index.css"; // Certifique-se que esta importação existe
+import "./index.css";
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>
-  </React.StrictMode>
+const raiz = document.getElementById("root")!;
+const app = (
+  <StrictMode>
+    <App />
+  </StrictMode>
 );
+
+// Em produção, o HTML já vem pronto do build (scripts/prerender.mjs)
+if (raiz.firstElementChild) hydrateRoot(raiz, app);
+else createRoot(raiz).render(app);

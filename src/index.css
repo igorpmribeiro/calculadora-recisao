@@ -1,3 +1,215 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@font-face {
+  font-family: "Overpass Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2") format("woff2");
+}
+
+/* Arial com as medidas da Overpass: o texto não se desloca quando a fonte chega. */
+@font-face {
+  font-family: "Overpass Reserva";
+  src: local("Arial");
+  size-adjust: 99%;
+  ascent-override: 89%;
+  descent-override: 39%;
+  line-gap-override: 0%;
+}
+
+@layer base {
+  :root {
+    --foco: #0a3b3a;
+    color-scheme: light;
+  }
+  html {
+    @apply scroll-smooth;
+    scroll-padding: 1.5rem 0 7rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-fundo font-sans text-[1.0625rem] leading-relaxed text-petroleo-fundo;
+    accent-color: #0a3b3a;
+    caret-color: #0a3b3a;
+  }
+  ::selection {
+    background: #0a3b3a;
+    color: #ffc629;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-extrabold leading-[1.1] tracking-[-0.015em];
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--foco);
+    outline-offset: 3px;
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+  }
+  /* Marcadores desenhados: círculo e caixa de placa, com o sinal amarelo */
+  input[type="radio"],
+  input[type="checkbox"] {
+    @apply h-6 w-6 shrink-0 cursor-pointer appearance-none border-2 border-borda bg-branco bg-center bg-no-repeat;
+  }
+  input[type="radio"] {
+    @apply rounded-full;
+  }
+  input[type="checkbox"] {
+    @apply rounded-[5px];
+  }
+  input[type="radio"]:checked {
+    @apply border-sinal bg-petroleo;
+    background-image: radial-gradient(circle, #ffc629 0 5px, transparent 5.5px);
+  }
+  input[type="checkbox"]:checked {
+    @apply border-petroleo bg-petroleo;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.7 3.7 7.3-8' fill='none' stroke='%23ffc629' stroke-width='3'/%3E%3C/svg%3E");
+  }
+  @media (forced-colors: active) {
+    input[type="radio"],
+    input[type="checkbox"] {
+      appearance: auto;
+    }
+  }
+  table,
+  output {
+    font-variant-numeric: tabular-nums;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  .pagina {
+    @apply mx-auto w-full max-w-pagina px-4 sm:px-6 lg:px-8;
+  }
+  /* Filete interno, como nas placas de sinalização */
+  .placa {
+    --foco: #ffc629;
+    @apply relative rounded-placa bg-petroleo text-branco;
+  }
+  .placa::before {
+    content: "";
+    @apply pointer-events-none absolute inset-[7px] rounded-[9px] border-2 border-sinal;
+  }
+  /* Opção marcada vira placa: petróleo com o filete amarelo */
+  .opcao {
+    @apply flex min-h-[4.25rem] cursor-pointer items-center gap-3 rounded-campo border-2 border-borda bg-branco px-4 py-3 transition-colors duration-150;
+  }
+  .opcao:hover {
+    @apply border-petroleo;
+  }
+  .opcao:has(:checked) {
+    @apply border-petroleo bg-petroleo text-branco;
+    box-shadow: inset 0 0 0 2px #0a3b3a, inset 0 0 0 4px #ffc629;
+  }
+  .opcao:has(:focus-visible),
+  .opcao:has(:focus:not(:checked)) {
+    outline: 3px solid var(--foco);
+    outline-offset: 3px;
+  }
+  .opcao input {
+    outline: none;
+  }
+  [aria-invalid="true"] .opcao {
+    @apply border-erro;
+  }
+  .cabeca-placa th,
+  .cabeca-placa td {
+    @apply bg-petroleo text-branco;
+  }
+  /* Cobre a emenda de meio pixel entre as células */
+  .cabeca-placa :not(:last-child) {
+    box-shadow: 1px 0 0 #0a3b3a;
+  }
+  .cabeca-placa :first-child {
+    @apply rounded-l-campo;
+  }
+  .cabeca-placa :last-child {
+    @apply rounded-r-campo;
+  }
+  .campo {
+    @apply block min-h-[3rem] w-full rounded-campo border-2 border-borda bg-branco px-3 py-2 text-lg text-petroleo-fundo placeholder:text-petroleo-medio;
+  }
+  .campo:hover {
+    @apply border-petroleo;
+  }
+  .campo[aria-invalid="true"] {
+    @apply border-erro;
+  }
+  .botao {
+    @apply inline-flex min-h-[3rem] items-center justify-center gap-2 rounded-campo border-2 border-petroleo px-5 py-2 text-center font-bold transition-colors duration-150;
+  }
+  .botao-cheio {
+    @apply botao bg-petroleo text-branco hover:bg-petroleo-fundo;
+  }
+  .botao-vazado {
+    @apply botao bg-branco text-petroleo hover:bg-petroleo hover:text-branco;
+  }
+  .botao-sinal {
+    @apply botao border-sinal bg-sinal text-petroleo-fundo hover:border-sinal-claro hover:bg-sinal-claro;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .revela {
+    animation: revela 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes revela {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .revela {
+    animation: none;
+  }
+  .nao-imprime {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+  .bg-sinal {
+    background: none;
+  }
+  .text-base {
+    font-size: 9.5pt;
+  }
+  .placa {
+    background: #fff;
+    color: #000;
+    border: 2px solid #000;
+  }
+  .placa::before {
+    display: none;
+  }
+  .placa * {
+    color: #000 !important;
+  }
+  tr {
+    break-inside: avoid;
+  }
+}

@@ -42,7 +42,7 @@ O resultado é uma simulação e não substitui a conferência do sindicato ou d
 npm install
 npm run dev     # desenvolvimento
 npm test        # testes das regras de cálculo
-npm run build   # produção
+npm run build   # produção, com o HTML já pronto para os buscadores
 ```
 
 ## Como atualizar as tabelas
@@ -55,8 +55,10 @@ src/
   utils/descontos.ts   cálculo de INSS e IRRF
   utils/datas.ts       contagem de meses, avos e dias
   utils/rescisao.ts    regras da rescisão
-  hooks/               estado do formulário
+  conteudo.ts          textos, dúvidas e link do escritório
+  hooks/               respostas e validação do formulário
   components/          interface
+scripts/prerender.mjs  grava o HTML pronto no build
 ```
 
 ## Tecnologias

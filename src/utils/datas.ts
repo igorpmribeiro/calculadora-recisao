@@ -64,3 +64,9 @@ export const diasComerciaisNoMes = (inicio: Date, fim: Date) => {
   if (inicio <= primeiro && fim >= proximo) return 30;
   return Math.min(30, diffDias(inicio > primeiro ? inicio : primeiro, fim));
 };
+
+/** DD/MM/AAAA, sem depender do idioma do navegador. */
+export const formatarData = (data: Date) =>
+  [data.getDate(), data.getMonth() + 1, data.getFullYear()]
+    .map((parte) => String(parte).padStart(2, "0"))
+    .join("/");
