@@ -1,10 +1,12 @@
 import { ESCRITORIO } from "../conteudo";
 
+/** A classe diz a partir de que tela o link cabe no cabeçalho. */
 const LINKS = [
-  ["#direitos", "Seus direitos"],
-  ["#calculo", "Como se calcula"],
-  ["#tabelas", "Tabelas"],
-  ["#duvidas", "Dúvidas"],
+  ["#direitos", "Seus direitos", "hidden md:block"],
+  ["#calculo", "Como se calcula", "hidden md:block"],
+  ["#tabelas", "Tabelas", "hidden md:block"],
+  ["#duvidas", "Dúvidas", "hidden sm:block"],
+  ["#contato", "Contato", ""],
 ];
 
 export function Cabecalho() {
@@ -23,8 +25,8 @@ export function Cabecalho() {
         </a>
         <nav aria-label="Seções">
           <ul className="flex gap-6 font-bold">
-            {LINKS.map(([href, nome]) => (
-              <li key={href} className={href === "#duvidas" ? "" : href === "#direitos" ? "hidden sm:block" : "hidden md:block"}>
+            {LINKS.map(([href, nome, visivel]) => (
+              <li key={href} className={visivel}>
                 <a href={href} className="flex min-h-[2.75rem] items-center hover:underline">
                   {nome}
                 </a>

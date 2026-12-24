@@ -102,7 +102,7 @@ function App() {
           {resultado && (
             <div className="space-y-12">
               <Extrato ref={tituloExtrato} resultado={resultado} campos={campos} />
-              <Escritorio />
+              <Escritorio id="ajuda-resultado" titulo="Ficou com dúvida sobre este valor?" />
             </div>
           )}
         </div>
@@ -112,7 +112,7 @@ function App() {
           <ComoCalcula />
           <Tabelas />
           <Duvidas />
-          {!resultado && <Escritorio />}
+          <Escritorio id="contato" titulo="Ainda tem dúvidas ou precisa de ajuda?" />
         </div>
       </main>
       <Rodape />

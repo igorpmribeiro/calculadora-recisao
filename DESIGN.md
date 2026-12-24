@@ -125,7 +125,7 @@ O sistema fala como a sinalização de um atendimento público: campo amarelo, p
 
 A placa petróleo guarda a informação que importa. Quando a pessoa marca uma opção, ela também vira placa. O restante é papel de trabalho: fundo frio, réguas finas, números alinhados e texto corrido.
 
-A identidade é própria e independente do escritório indicado, que aparece em um bloco sóbrio, sem amarelo.
+A identidade é própria e independente do escritório indicado, que aparece em um bloco amarelo próprio, sem a placa petróleo, que é só do resultado.
 
 **Key Characteristics:**
 - Amarelo e petróleo em blocos chapados, sobre fundo branco-esverdeado frio.
@@ -221,7 +221,7 @@ Firmes e legíveis, com altura mínima de 48px (56px no fim do formulário).
 
 ### Cards / Containers
 - **Corner Style:** 14px.
-- **Background:** branco com contorno de 2px. O bloco recolhível usa a cor de contorno, e o do escritório indicado usa petróleo.
+- **Background:** branco com contorno de 2px. O bloco recolhível usa a cor de contorno, e o do escritório indicado é amarelo sinal, sem contorno.
 - **Shadow Strategy:** nenhuma.
 
 ### Inputs / Fields
@@ -256,7 +256,7 @@ Linhas separadas por réguas, com pergunta em negrito e seta de traço que gira 
 - **Do** trocar o anel de foco para amarelo sobre petróleo.
 - **Do** manter alvos de toque de pelo menos 44px na navegação e 48px nos botões e campos.
 - **Do** escrever o erro em texto, junto do campo, além do contorno vermelho.
-- **Do** apresentar o escritório indicado em bloco branco contornado, com botão vazado.
+- **Do** apresentar o escritório indicado em bloco amarelo sinal, com título em pergunta e botão petróleo cheio.
 
 ### Don't:
 - **Don't** usar vermelho para descontos ou ênfase.
