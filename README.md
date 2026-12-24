@@ -3,7 +3,7 @@
 Estima as verbas de uma rescisão de contrato CLT, com as tabelas de INSS e IRRF de 2026.
 O cálculo roda todo no navegador: nenhum dado é enviado a um servidor.
 
-**Acesse:** https://calculadora-recisao.vercel.app
+**Acesse:** https://contadarescisao.com.br
 
 ## O que ela calcula
 
